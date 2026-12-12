@@ -160,9 +160,16 @@ export default function SettingsPage() {
       } = await supabase.auth.getUser()
       if (!user) return
 
+      // The phone number lives on profiles.phone (collected at signup), not
+      // on the auth user; my_profile() returns the caller's own private columns.
+      const { data: ownProfile } = await supabase
+        .rpc('my_profile')
+        .select('phone')
+        .maybeSingle<{ phone: string | null }>()
+
       setProfile({
         email: user.email ?? '',
-        phone: user.phone ?? '',
+        phone: ownProfile?.phone ?? '',
         avatar_url: user.user_metadata?.avatar_url ?? '',
       })
       setOriginalEmail(user.email ?? '')
@@ -198,12 +205,23 @@ export default function SettingsPage() {
     try {
       const supabase = createClient()
       const normalizedEmail = profile.email.trim().toLowerCase()
-      const { error } = await supabase.auth.updateUser({
-        email: normalizedEmail || undefined,
-        phone: profile.phone.trim() || undefined,
-      })
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) throw new Error('Not signed in')
 
-      if (error) throw error
+      // Phone is a profile field. Sending it to auth.updateUser would start
+      // an SMS phone-change verification (and fail without an SMS provider).
+      const { error: phoneError } = await supabase
+        .from('profiles')
+        .update({ phone: profile.phone.trim() || null })
+        .eq('id', user.id)
+      if (phoneError) throw phoneError
+
+      if (normalizedEmail && normalizedEmail !== originalEmail) {
+        const { error } = await supabase.auth.updateUser({ email: normalizedEmail })
+        if (error) throw error
+      }
       if (normalizedEmail !== originalEmail) {
         toast.success(
           'Profile updated. Check your inbox to confirm the new email.',
