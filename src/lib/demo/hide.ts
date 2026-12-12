@@ -18,8 +18,20 @@ export const DEMO_EMAIL_DOMAIN = 'demo.sanus.example'
  */
 export const TEST_EMAIL_DOMAIN = 'ocora.test'
 
+/**
+ * QA personas are hidden only when HIDE_TEST_ACCOUNTS=true. Off by default:
+ * today they are the only published supply in production and are used for
+ * live testing, so hiding them would leave /find-care empty. Turn it on once
+ * real professionals are live.
+ */
+export function hideTestAccounts(): boolean {
+  return process.env.HIDE_TEST_ACCOUNTS === 'true'
+}
+
 /** Every email domain whose accounts are hidden when hideDemoData() is on. */
-export const HIDDEN_EMAIL_DOMAINS = [DEMO_EMAIL_DOMAIN, TEST_EMAIL_DOMAIN] as const
+export function hiddenEmailDomains(): string[] {
+  return hideTestAccounts() ? [DEMO_EMAIL_DOMAIN, TEST_EMAIL_DOMAIN] : [DEMO_EMAIL_DOMAIN]
+}
 
 /**
  * Hide seeded demo and QA test pros/orgs from discovery and profile pages.
@@ -45,7 +57,7 @@ export const getHiddenDemoIds = cache(async (): Promise<Set<string>> => {
     const { data, error } = await createAdminClient()
       .from('profiles')
       .select('id')
-      .or(HIDDEN_EMAIL_DOMAINS.map((d) => `email.ilike.*@${d}`).join(','))
+      .or(hiddenEmailDomains().map((d) => `email.ilike.*@${d}`).join(','))
     if (error) {
       console.error('[demo] demo account lookup failed', { code: error.code })
       return new Set()
