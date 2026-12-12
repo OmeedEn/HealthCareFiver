@@ -112,6 +112,18 @@ BEGIN
     RAISE EXCEPTION 'Only admins can change the platform fee or the parties to a contract'
       USING ERRCODE = '42501';
   END IF;
+
+  -- The contractor can't rewrite the pay they're owed; only the
+  -- organization (or an admin) changes a contract's money terms.
+  IF (SELECT auth.uid()) = OLD.contractor_id AND (
+    NEW.agreed_rate IS DISTINCT FROM OLD.agreed_rate OR
+    NEW.rate_type IS DISTINCT FROM OLD.rate_type OR
+    NEW.overtime_rate IS DISTINCT FROM OLD.overtime_rate OR
+    NEW.total_value IS DISTINCT FROM OLD.total_value
+  ) THEN
+    RAISE EXCEPTION 'Only the organization can change a contract''s pay terms'
+      USING ERRCODE = '42501';
+  END IF;
   RETURN NEW;
 END;
 $$;
