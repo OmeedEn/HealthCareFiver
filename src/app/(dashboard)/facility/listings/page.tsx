@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ExternalLink } from 'lucide-react'
@@ -18,6 +19,8 @@ import { ownerCeuLabel } from '@/lib/listings/ce-credit'
 import { AddListing, ContinueListingButton, DeleteListingButton, ListingStatusButton } from './listings-client'
 import { OrgAgreementCard } from '@/components/org/org-agreement-card'
 import { isStripeConfigured } from '@/lib/stripe/connect'
+
+export const metadata: Metadata = { title: 'Services & events — Ocora' }
 
 export const dynamic = 'force-dynamic'
 

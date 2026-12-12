@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { isDemoMode } from '@/lib/demo/data'
 import { STAFFING_POSTS_ENABLED } from '@/lib/onboarding/organization'
 import { NewNeedForm } from './new-need-form'
 import { orgVerifyHref } from '@/lib/onboarding/org-verify-later'
 import { orgMustVerify } from '@/lib/onboarding/org-verify-later-server'
+
+export const metadata: Metadata = { title: 'Post a staffing need — Ocora' }
 
 /** Post an urgent need or staffing opportunity (spec step 5 D, after onboarding). */
 export default async function NewUrgentNeedPage() {

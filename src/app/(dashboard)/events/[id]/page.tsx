@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { DEMO_EVENTS } from '@/lib/demo/data'
@@ -21,6 +22,8 @@ import {
   GraduationCap,
 } from 'lucide-react'
 import { EventDetailRegisterButton } from './register-button'
+
+export const metadata: Metadata = { title: 'Event — Ocora' }
 
 const TYPE_CONFIG: Record<
   string,

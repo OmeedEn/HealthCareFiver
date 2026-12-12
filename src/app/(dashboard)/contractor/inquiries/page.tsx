@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -5,6 +6,8 @@ import { isDemoMode } from '@/lib/demo/data'
 import { formatRelativeTime } from '@/lib/utils/format'
 import { INQUIRY_KIND_LABEL, inquirySummary, type InquiryKind } from '@/lib/org/inquiries'
 import { InquiryResponseButtons, InquiryToggle } from './inquiry-client'
+
+export const metadata: Metadata = { title: 'Inquiries — Ocora' }
 
 export const dynamic = 'force-dynamic'
 

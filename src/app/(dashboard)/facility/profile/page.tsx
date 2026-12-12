@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -22,6 +23,8 @@ import { FacilityProfileEditForm } from './edit-form'
 import { OrgIntentsCard } from './intents-card'
 import { LookingForCard } from './looking-for-card'
 import { ORG_INTENT_KEYS, type OrgIntent } from '@/lib/onboarding/organization'
+
+export const metadata: Metadata = { title: 'Organization profile — Ocora' }
 
 interface FacilityProfile {
   id: string

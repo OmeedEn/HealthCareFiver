@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { STAFFING_POSTS_ENABLED } from '@/lib/onboarding/organization'
 import { redirect } from 'next/navigation'
@@ -14,6 +15,8 @@ import {
   FileTextIcon,
   PlusIcon,
 } from 'lucide-react'
+
+export const metadata: Metadata = { title: 'Contracts — Ocora' }
 
 interface ContractRow {
   id: string

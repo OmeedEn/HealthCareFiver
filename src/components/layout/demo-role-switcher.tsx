@@ -21,15 +21,22 @@ const ROLES: { value: DemoRole; label: string; icon: React.ElementType }[] = [
  * route so both the layout (sidebar nav) and the dashboard page pick it up.
  * Only rendered when isDemoMode() is true on the server.
  */
+/**
+ * 1 day TTL is plenty for a demo session; path=/ so layout + nested routes
+ * all see the same value. Kept outside the component so the cookie write
+ * isn't flagged as mutating a global during render (react-hooks/immutability).
+ */
+function persistDemoRole(role: DemoRole) {
+  document.cookie = `demo_role=${role}; path=/; max-age=86400; SameSite=Lax`
+}
+
 export function DemoRoleSwitcher({ current }: DemoRoleSwitcherProps) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
 
   function setRole(role: DemoRole) {
     if (role === current) return
-    // 1 day TTL is plenty for a demo session; path=/ so layout + nested
-    // routes all see the same value.
-    document.cookie = `demo_role=${role}; path=/; max-age=86400; SameSite=Lax`
+    persistDemoRole(role)
     startTransition(() => router.refresh())
   }
 
