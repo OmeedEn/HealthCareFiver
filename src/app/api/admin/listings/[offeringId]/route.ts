@@ -37,7 +37,7 @@ export async function POST(
   const body = await request.json().catch(() => ({}))
   const action = body.action as Action
   const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 2000) : ''
-  if (!(action in STATUS_BY_ACTION)) {
+  if (typeof action !== 'string' || !Object.hasOwn(STATUS_BY_ACTION, action)) {
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
   }
   if (action === 'request_changes' && !notes) {
