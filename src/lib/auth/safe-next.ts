@@ -24,6 +24,14 @@ const AUTH_PREFIXES = ['/login', '/signup', '/callback', '/mfa', '/forgot-passwo
 /** Post-login hop the proxy resolves to the right landing page (src/proxy.ts). */
 export const LOGIN_CONTINUE_PATH = '/login/continue'
 
+/**
+ * Where the password-reset email lands (via /callback?next=). Requires a
+ * session (never public), so it can't loop back into sign-in; it must
+ * survive /callback and the MFA step, so it's an allowed destination even
+ * though it sits among the auth pages.
+ */
+export const RESET_PASSWORD_PATH = '/reset-password'
+
 export function safeNextPath(target: unknown): string | null {
   if (typeof target !== 'string') return null
   if (target.length === 0 || target.length > MAX_LEN) return null
@@ -40,7 +48,9 @@ export function safeNextPath(target: unknown): string | null {
   // Dot segments can normalize "/..//evil.com" into "//evil.com": re-check
   // the normalized path, not just the input.
   if (url.pathname.startsWith('//')) return null
-  if (url.pathname === LOGIN_CONTINUE_PATH) return url.pathname
+  if (url.pathname === LOGIN_CONTINUE_PATH || url.pathname === RESET_PASSWORD_PATH) {
+    return url.pathname
+  }
   if (AUTH_PREFIXES.some((p) => url.pathname === p || url.pathname.startsWith(p + '/'))) return null
   return url.pathname + url.search + url.hash
 }

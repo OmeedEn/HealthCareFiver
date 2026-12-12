@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
+import { TotpStepUp } from '@/components/auth/totp-setup'
 
 // Reached from the password-reset email via /callback?next=/reset-password.
 // This route is deliberately NOT public: the proxy requires a session and
@@ -20,9 +21,12 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
+  // The recovery session is AAL1; an account with an authenticator must
+  // pass the code step before Supabase accepts the new password.
+  const [needsCode, setNeedsCode] = useState(false)
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function handleSubmit(e?: React.FormEvent) {
+    e?.preventDefault()
     if (loading) return
 
     if (password.length < 8) {
@@ -44,6 +48,12 @@ export default function ResetPasswordPage() {
 
     const supabase = createClient()
     const { error } = await supabase.auth.updateUser({ password })
+
+    if (error?.code === 'insufficient_aal') {
+      setNeedsCode(true)
+      setLoading(false)
+      return
+    }
 
     if (error) {
       console.error('Password update failed:', error)
@@ -123,6 +133,18 @@ export default function ResetPasswordPage() {
           Update password
         </Button>
       </form>
+
+      {needsCode && (
+        <div className="mt-6">
+          <TotpStepUp
+            onVerified={() => {
+              setNeedsCode(false)
+              void handleSubmit()
+            }}
+            onCancel={() => setNeedsCode(false)}
+          />
+        </div>
+      )}
 
       <p className="mt-6 text-center text-sm text-[#5f5d57]">
         Link expired?{' '}

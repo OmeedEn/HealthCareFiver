@@ -117,21 +117,26 @@ function LoginForm() {
   async function handleResend() {
     if (!unconfirmedEmail || resending) return
     setResending(true)
-    const supabase = createClient()
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: unconfirmedEmail,
-    })
-    setResending(false)
-    if (error) {
-      toast.error(
-        error.status === 429
-          ? 'Please wait a minute before requesting another email.'
-          : 'Couldn’t resend the email — please try again.'
-      )
-      return
+    // Server route: rate-limited, and the email link goes through /callback
+    // (PKCE exchange). A browser-side resend has no redirect, so the link
+    // fell back to the bare Site URL.
+    try {
+      const res = await fetch('/api/auth/resend-confirmation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: unconfirmedEmail }),
+      })
+      if (res.status === 429) {
+        toast.error('Please wait a minute before requesting another email.')
+        return
+      }
+      if (!res.ok) throw new Error(String(res.status))
+      toast.success('Confirmation email sent. Check your inbox and spam folder.')
+    } catch {
+      toast.error('Couldn’t resend the email — please try again.')
+    } finally {
+      setResending(false)
     }
-    toast.success('Confirmation email sent. Check your inbox and spam folder.')
   }
 
   async function handleSubmit(e: React.FormEvent) {
