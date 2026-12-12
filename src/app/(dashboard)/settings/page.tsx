@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
+import { createClient as createIsolatedClient } from '@supabase/supabase-js'
+import { getRequiredSupabaseConfig } from '@/lib/supabase/config'
+import { TotpStepUp } from '@/components/auth/totp-setup'
 import { signOutAndRedirect } from '@/lib/auth/sign-out'
 import { isDemoMode, DEMO_CONTRACTOR } from '@/lib/demo/data'
 import { Button } from '@/components/ui/button'
@@ -134,6 +137,8 @@ export default function SettingsPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [deleting, setDeleting] = useState(false)
+  // Accounts with an authenticator need an AAL2 session to change password.
+  const [passwordNeedsCode, setPasswordNeedsCode] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
 
   useEffect(() => {
@@ -291,8 +296,9 @@ export default function SettingsPage() {
     }
   }
 
-  async function handlePasswordChange(e: React.FormEvent) {
-    e.preventDefault()
+  async function handlePasswordChange(e?: React.FormEvent) {
+    e?.preventDefault()
+    if (saving) return
 
     if (!currentPassword) {
       toast.error('Please enter your current password')
@@ -325,25 +331,51 @@ export default function SettingsPage() {
         return
       }
 
-      // Verify the user actually knows the current password before changing it.
-      // Without this, a hijacked session can rotate the password and lock out
-      // the legitimate owner.
-      const { error: reauthError } = await supabase.auth.signInWithPassword({
+      // Check the current password on a throwaway client that never touches
+      // this browser's session. Signing in on the real client would replace
+      // the AAL2 session with a fresh AAL1 one: Supabase then refuses the
+      // password change for accounts with an authenticator, and the MFA gate
+      // bounces the user to /mfa/verify.
+      const { url, anonKey } = getRequiredSupabaseConfig()
+      const probe = createIsolatedClient(url, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      })
+      const { error: reauthError } = await probe.auth.signInWithPassword({
         email: user.email,
         password: currentPassword,
       })
       if (reauthError) {
-        toast.error('Current password is incorrect')
+        toast.error(
+          reauthError.status === 429
+            ? 'Too many attempts. Please wait a minute and try again.'
+            : 'Current password is incorrect'
+        )
         return
       }
+      // Revoke only the probe session.
+      await probe.auth.signOut({ scope: 'local' })
 
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
+        current_password: currentPassword,
       })
 
+      if (error?.code === 'insufficient_aal') {
+        setPasswordNeedsCode(true)
+        return
+      }
+      if (error?.code === 'same_password') {
+        toast.error('Choose a password different from your current one.')
+        return
+      }
+      if (error?.code === 'weak_password') {
+        toast.error('That password is too weak. Try a longer one.')
+        return
+      }
       if (error) throw error
 
       toast.success('Password updated successfully')
+      setPasswordNeedsCode(false)
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -718,6 +750,17 @@ export default function SettingsPage() {
                     </Button>
                   </div>
                 </form>
+                {passwordNeedsCode && (
+                  <div className="mt-4">
+                    <TotpStepUp
+                      onVerified={() => {
+                        setPasswordNeedsCode(false)
+                        void handlePasswordChange()
+                      }}
+                      onCancel={() => setPasswordNeedsCode(false)}
+                    />
+                  </div>
+                )}
               </CardContent>
             </Card>
 

@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isUnclaimedLoginAccount } from '@/lib/onboarding/google-account'
 import { CLIENT_MATCHES_PATH } from '@/lib/find-care/match-shared'
 import {
+  RESET_PASSWORD_PATH,
   RETURN_TO_COOKIE,
   authErrorCode,
   safeNextPath,
@@ -24,6 +25,13 @@ const REPLACEABLE_LANDINGS = new Set(['/dashboard', CLIENT_MATCHES_PATH])
  * instead of the sign-in-only Google button).
  */
 function recover(origin: string, reason: AuthErrorCode, next: string | null, signup: boolean) {
+  // A password-reset link that failed (expired, already used, opened in
+  // another browser): sign-in can't help, a fresh reset email can.
+  if (next === RESET_PASSWORD_PATH) {
+    const url = new URL('/forgot-password', origin)
+    url.searchParams.set('error', reason === 'link_expired' ? 'link_expired' : 'link_failed')
+    return NextResponse.redirect(url)
+  }
   const url = new URL('/login', origin)
   url.searchParams.set('error', reason)
   if (next) url.searchParams.set('redirectTo', next)

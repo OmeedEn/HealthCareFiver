@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/stripe/client'
+import { mfaGate } from '@/lib/auth/mfa'
 
 export async function POST() {
   const supabase = await createClient()
@@ -11,6 +12,16 @@ export async function POST() {
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  // /api/* is outside the proxy matcher, so the proxy's MFA (AAL2) gate
+  // never runs here. Re-check it: a password-only session must not be able
+  // to delete an account that requires two-step sign-in.
+  if ((await mfaGate(supabase)) !== 'ok') {
+    return NextResponse.json(
+      { error: 'Verify with your authenticator app before deleting your account.' },
+      { status: 403 }
+    )
   }
 
   const admin = createAdminClient()

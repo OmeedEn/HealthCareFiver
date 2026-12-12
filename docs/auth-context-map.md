@@ -127,7 +127,9 @@ Proxy redirects now copy refreshed Supabase session cookies from
 - parsed against a probe origin; origin must be unchanged and the
   *normalized* path must not start with `//` (blocks `/..//evil.com`);
 - auth pages (`/login`, `/signup`, `/callback`, `/mfa`, `/forgot-password`,
-  `/reset-password`) refused to prevent loops, except `/login/continue`;
+  `/reset-password`) refused to prevent loops, except `/login/continue`
+  and exactly `/reset-password` (session-only page the reset email lands on
+  via `/callback?next=`; it must survive `/callback` and the MFA step);
 - the proxy re-checks the resolved URL's origin before redirecting.
 Only paths are carried; never credentials, tokens, PHI or form answers.
 
