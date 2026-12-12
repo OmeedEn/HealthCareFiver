@@ -16,6 +16,13 @@ const ROLES: { value: DemoRole; label: string; icon: React.ElementType }[] = [
   { value: 'admin', label: 'Admin', icon: Shield },
 ]
 
+// 1 day TTL is plenty for a demo session; path=/ so layout + nested routes
+// all see the same value. (Outside the component: react-hooks/immutability
+// forbids writing globals like document.cookie in a component body.)
+function writeDemoRoleCookie(role: DemoRole) {
+  document.cookie = `demo_role=${role}; path=/; max-age=86400; SameSite=Lax`
+}
+
 /**
  * Persists the chosen demo role to a `demo_role` cookie and refreshes the
  * route so both the layout (sidebar nav) and the dashboard page pick it up.
@@ -27,9 +34,7 @@ export function DemoRoleSwitcher({ current }: DemoRoleSwitcherProps) {
 
   function setRole(role: DemoRole) {
     if (role === current) return
-    // 1 day TTL is plenty for a demo session; path=/ so layout + nested
-    // routes all see the same value.
-    document.cookie = `demo_role=${role}; path=/; max-age=86400; SameSite=Lax`
+    writeDemoRoleCookie(role)
     startTransition(() => router.refresh())
   }
 

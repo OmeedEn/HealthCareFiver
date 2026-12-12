@@ -46,7 +46,13 @@ interface FacilityProfile {
   looking_for?: Record<string, unknown> | null
 }
 
-export default async function FacilityProfilePage() {
+export default async function FacilityProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  // "Edit profile" opens the inline form below (there is no /edit route).
+  const startEditing = (await searchParams).edit === '1'
   let facility: FacilityProfile | null
   const demo = isDemoMode()
 
@@ -197,7 +203,7 @@ export default async function FacilityProfilePage() {
             <div className="shrink-0">
               <Button
                 className="bg-[#2f3cf5] text-white hover:bg-[#2330c8]"
-                render={<Link href="/facility/profile/edit" />}
+                render={<Link href="/facility/profile?edit=1#edit-profile" />}
               >
                 <Pencil className="size-4" data-icon="inline-start" />
                 Edit profile
@@ -415,7 +421,11 @@ export default async function FacilityProfilePage() {
       {!demo && <LookingForCard initial={lookingForInitial(facility?.looking_for)} />}
 
       {/* Inline Edit Form - real mode only */}
-      {!demo && <FacilityProfileEditForm facility={facility} />}
+      {!demo && (
+        <div id="edit-profile" className="scroll-mt-24">
+          <FacilityProfileEditForm key={startEditing ? 'editing' : 'view'} facility={facility} startEditing={startEditing} />
+        </div>
+      )}
     </div>
   )
 }

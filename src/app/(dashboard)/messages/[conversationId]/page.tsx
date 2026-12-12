@@ -86,6 +86,8 @@ export default function ConversationPage() {
   // Support thread with the Ocora team (admins). Shown as "Ocora Team" and
   // allows photo / voice / video attachments.
   const [isSupport, setIsSupport] = useState(false)
+  // The id doesn't exist or isn't one of the viewer's threads (RLS hides it).
+  const [notFound, setNotFound] = useState(false)
 
   const fetchMessages = useCallback(async () => {
     const supabase = createClient()
@@ -103,9 +105,16 @@ export default function ConversationPage() {
         `*, participant_1_profile:profiles!conversations_participant_1_fkey(${PROFILE_NAME_SELECT}), participant_2_profile:profiles!conversations_participant_2_fkey(${PROFILE_NAME_SELECT})`
       )
       .eq('id', conversationId)
-      .single()
+      .maybeSingle()
 
-    if (convo?.is_support) {
+    if (!convo) {
+      // Not a participant (or a bad link): don't render an empty thread with
+      // a composer whose sends would only fail.
+      setNotFound(true)
+      return
+    }
+
+    if (convo.is_support) {
       setIsSupport(true)
       setSendBlocked(false)
       setOtherUser({ id: 'support', first_name: 'Ocora', last_name: 'Team', avatar_url: null })
@@ -115,7 +124,7 @@ export default function ConversationPage() {
         .eq('conversation_id', conversationId)
         .neq('sender_id', user.id)
         .is('read_at', null)
-    } else if (convo) {
+    } else {
       const isP1 = convo.participant_1 === user.id
       const otherProfile = isP1
         ? (convo.participant_2_profile as ProfileWithNames | null)
@@ -215,7 +224,7 @@ export default function ConversationPage() {
     conversationId,
     messages.at(-1)?.created_at ?? null,
     addMessage,
-    !isDemo && !!currentUserId
+    !isDemo && !!currentUserId && !notFound
   )
 
   const handleSend = async (content: string, file: File | null = null) => {
@@ -300,6 +309,14 @@ export default function ConversationPage() {
       {loading ? (
         <div className="flex flex-1 items-center justify-center">
           <Loader2Icon className="size-6 animate-spin text-[#2f3cf5]" />
+        </div>
+      ) : notFound ? (
+        <div role="status" className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+          <p className="text-sm font-semibold text-[#1a1a17]">Conversation not found</p>
+          <p className="text-sm text-[#5f5d57]">It may have been removed, or you don&apos;t have access to it.</p>
+          <Link href="/messages" className="text-sm font-semibold text-[#2f3cf5] hover:underline">
+            Back to messages
+          </Link>
         </div>
       ) : currentUserId ? (
         <>

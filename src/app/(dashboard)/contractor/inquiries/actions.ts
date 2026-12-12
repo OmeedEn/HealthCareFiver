@@ -31,7 +31,12 @@ export async function respondToInquiry(id: string, accept: boolean): Promise<{ o
     const { data: existing } = await supabase
       .from('conversations')
       .select('id')
+      .eq('is_support', false)
       .or(`and(participant_1.eq.${user.id},participant_2.eq.${inq.facility_id}),and(participant_1.eq.${inq.facility_id},participant_2.eq.${user.id})`)
+      // Both orderings can exist (unique is on the ordered pair); maybeSingle
+      // would error on two rows and we'd then fail inserting a duplicate.
+      .order('created_at', { ascending: true })
+      .limit(1)
       .maybeSingle()
     conversationId = existing?.id ?? null
     if (!conversationId) {

@@ -11,7 +11,18 @@ import { createAdminClient } from '@/lib/supabase/admin'
 export const DEMO_EMAIL_DOMAIN = 'demo.sanus.example'
 
 /**
- * Hide seeded demo pros/orgs from discovery and profile pages.
+ * QA/test personas (e.g. "Nora Complete", "Erin Expiring") are seeded outside
+ * scripts/demo-data.mjs with @ocora.test emails (reserved .test TLD, so no
+ * real person can own one) and app_metadata.test_account = true. They are
+ * just as fictional as demo seeds and must not appear as production supply.
+ */
+export const TEST_EMAIL_DOMAIN = 'ocora.test'
+
+/** Every email domain whose accounts are hidden when hideDemoData() is on. */
+export const HIDDEN_EMAIL_DOMAINS = [DEMO_EMAIL_DOMAIN, TEST_EMAIL_DOMAIN] as const
+
+/**
+ * Hide seeded demo and QA test pros/orgs from discovery and profile pages.
  * HIDE_DEMO_DATA=true forces it on; on Vercel production it is on unless
  * HIDE_DEMO_DATA=false is set explicitly, so seeded sample accounts (with
  * seeded ratings) can never read as real production supply.
@@ -34,7 +45,7 @@ export const getHiddenDemoIds = cache(async (): Promise<Set<string>> => {
     const { data, error } = await createAdminClient()
       .from('profiles')
       .select('id')
-      .ilike('email', `%@${DEMO_EMAIL_DOMAIN}`)
+      .or(HIDDEN_EMAIL_DOMAINS.map((d) => `email.ilike.*@${d}`).join(','))
     if (error) {
       console.error('[demo] demo account lookup failed', { code: error.code })
       return new Set()
