@@ -56,40 +56,52 @@ export default function NotificationsPage() {
     if (isDemo) return
 
     const supabase = createClient()
+    let cancelled = false
+    let channel: ReturnType<typeof supabase.channel> | null = null
 
     async function fetchNotifications() {
       const {
         data: { user },
       } = await supabase.auth.getUser()
-      if (!user) return
+      if (cancelled) return
+      if (!user) {
+        // Without this the spinner never stops (session expired mid-visit).
+        setLoading(false)
+        return
+      }
 
       const { data } = await supabase
         .from('notifications')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
+      if (cancelled) return
 
       setNotifications((data ?? []) as unknown as Notification[])
       setLoading(false)
+
+      // Realtime, scoped to this user (RLS also applies). Rows inserted while
+      // the fetch above was in flight can arrive twice, so de-duplicate by id.
+      channel = supabase
+        .channel(`notifications-page-${user.id}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+          (payload) => {
+            const newNotification = payload.new as Notification
+            setNotifications((prev) =>
+              prev.some((n) => n.id === newNotification.id) ? prev : [newNotification, ...prev]
+            )
+          }
+        )
+        .subscribe()
     }
 
     fetchNotifications()
 
-    // Subscribe to realtime
-    const channel = supabase
-      .channel('notifications-page')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications' },
-        (payload) => {
-          const newNotification = payload.new as Notification
-          setNotifications((prev) => [newNotification, ...prev])
-        }
-      )
-      .subscribe()
-
     return () => {
-      supabase.removeChannel(channel)
+      cancelled = true
+      if (channel) supabase.removeChannel(channel)
     }
   }, [isDemo])
 

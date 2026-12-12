@@ -44,7 +44,7 @@ export function MatchCard({ provider: p }: { provider: MatchedProvider }) {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="truncate text-base font-semibold text-[#1a1a17]">
+            <h3 className="min-w-0 break-words text-base font-semibold text-[#1a1a17]">
               {p.first_name} {p.last_name}
             </h3>
             <span className="rounded-full bg-[#eceefe] px-2 py-0.5 text-xs font-semibold text-[#1a1a17]">

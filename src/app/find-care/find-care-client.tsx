@@ -156,8 +156,11 @@ function ProviderCard({ provider }: { provider: PublicProvider }) {
 
         {/* Info */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate text-base font-semibold text-[#1a1a17]">
+          {/* Wrap badges under the name instead of truncating it: the
+              credential/Insured pills are shrink-0, so a truncating name
+              was cut to a few letters ("Nora Comp..."). */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="min-w-0 break-words text-base font-semibold text-[#1a1a17]">
               {provider.first_name} {provider.last_name}
             </h3>
             <span className="shrink-0 rounded-full bg-[#eceefe] px-2.5 py-0.5 text-xs font-semibold text-[#1a1a17]">
@@ -511,7 +514,7 @@ function FindCarePageContent({ providers, orgListings = [], signedIn = false, is
   ].filter(Boolean).length
 
   const specialtyOptions = useMemo(
-    () => [...new Set(providers.map((p) => p.specialty))].sort(),
+    () => [...new Set(providers.flatMap((p) => [p.specialty, ...p.specialties]))].sort(),
     [providers]
   )
   const stateOptions = useMemo(
@@ -532,7 +535,7 @@ function FindCarePageContent({ providers, orgListings = [], signedIn = false, is
 
     // Text search
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase()
+      const q = searchQuery.trim().toLowerCase()
       results = results.filter(
         (p) =>
           p.first_name.toLowerCase().includes(q) ||
@@ -564,7 +567,10 @@ function FindCarePageContent({ providers, orgListings = [], signedIn = false, is
 
     // Specialty
     if (specialty !== 'All Specialties') {
-      results = results.filter((p) => p.specialty === specialty)
+      // Match any listed specialty, not just the first (card) one.
+      results = results.filter(
+        (p) => p.specialty === specialty || p.specialties.includes(specialty)
+      )
     }
 
     // State
@@ -648,6 +654,7 @@ function FindCarePageContent({ providers, orgListings = [], signedIn = false, is
             initialKind={
               searchParams.get('kind') === 'event' ? 'event' : searchParams.get('kind') === 'service' ? 'service' : undefined
             }
+            initialEventType={searchParams.get('type')}
           />
         ) : (
         <>

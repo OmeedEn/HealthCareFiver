@@ -132,8 +132,9 @@ export type PublicOrgPage = {
  */
 export async function getPublicOrgPage(id: string, viewerId: string | null): Promise<PublicOrgPage | null> {
   if (!UUID_RE.test(id)) return null
-  // HIDE_DEMO_DATA: seeded demo orgs 404.
-  if ((await getHiddenDemoIds()).has(id)) return null
+  // HIDE_DEMO_DATA: seeded demo / QA test orgs 404 for everyone but the org
+  // itself (a tester signed in as one still gets the owner preview).
+  if (viewerId !== id && (await getHiddenDemoIds()).has(id)) return null
   const supabase = await createClient()
   const listingsFor = (columns: string) =>
     supabase.from('org_listings').select(columns).eq('facility_id', id).eq('status', 'published')
