@@ -16,6 +16,13 @@ const ROLES: { value: DemoRole; label: string; icon: React.ElementType }[] = [
   { value: 'admin', label: 'Admin', icon: Shield },
 ]
 
+// 1 day TTL is plenty for a demo session; path=/ so layout + nested routes
+// all see the same value. Module-level so the React Compiler lint doesn't
+// flag the `document` write inside the component.
+function persistDemoRole(role: DemoRole) {
+  document.cookie = `demo_role=${role}; path=/; max-age=86400; SameSite=Lax`
+}
+
 /**
  * Persists the chosen demo role to a `demo_role` cookie and refreshes the
  * route so both the layout (sidebar nav) and the dashboard page pick it up.

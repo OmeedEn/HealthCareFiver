@@ -41,6 +41,8 @@ export interface OrgGoLiveProps {
   orgName: string
   agreementAccepted: boolean
   showPayouts: boolean
+  /** Stripe is configured, so payout setup can actually start. */
+  payoutsAvailable: boolean
   payoutsOnboarded: boolean
   hasConnectAccount: boolean
   payoutsReturned: boolean
@@ -220,6 +222,8 @@ export function OrgGoLiveFlow(props: OrgGoLiveProps) {
             detail={
               payoutsDone ? (
                 'Paid bookings are sent to your bank through Stripe.'
+              ) : !plan.payoutsAvailable ? (
+                'Coming soon. We’ll let you know when you can set up payouts.'
               ) : (
                 <>
                   {payoutsSkipped || !plan.showPayouts ? 'Not set up yet. ' : 'Stripe is finishing your setup. '}

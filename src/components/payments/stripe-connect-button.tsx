@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
-import { Loader2, CreditCard, CheckCircle } from 'lucide-react'
+import { Loader2, CreditCard, CheckCircle, Clock } from 'lucide-react'
 
 import type { ConnectReturnTarget } from '@/lib/stripe/connect'
 
@@ -39,6 +39,12 @@ interface StripeConnectButtonProps {
   variant?: 'card' | 'button'
   label?: string
   className?: string
+  /**
+   * isStripeConfigured() from the server. False → payouts can't be set up
+   * yet, so show a disabled "coming soon" state instead of a CTA that would
+   * only get a 503 from /api/stripe/connect.
+   */
+  stripeConfigured?: boolean
 }
 
 export function StripeConnectButton({
@@ -47,6 +53,7 @@ export function StripeConnectButton({
   variant = 'card',
   label = 'Set Up Payments',
   className,
+  stripeConfigured = true,
 }: StripeConnectButtonProps) {
   const [loading, setLoading] = useState(false)
 
@@ -75,6 +82,30 @@ export function StripeConnectButton({
       )
       setLoading(false)
     }
+  }
+
+  if (!stripeConfigured && !isOnboarded) {
+    if (variant === 'button') {
+      return (
+        <Button disabled className={className}>
+          Payouts coming soon
+        </Button>
+      )
+    }
+    return (
+      <Card>
+        <CardContent className="flex items-start gap-3 py-4">
+          <Clock className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+          <div>
+            <p className="text-sm font-semibold">Payouts are coming soon</p>
+            <p className="text-sm text-muted-foreground">
+              We&apos;re switching on payments. We&apos;ll let you know when you
+              can connect your bank account.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    )
   }
 
   if (variant === 'button') {

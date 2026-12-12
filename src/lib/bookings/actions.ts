@@ -14,6 +14,7 @@ import { bookingPaymentsEnabled } from './fees'
 import { orgVerifyHref, safeNextPath } from '@/lib/onboarding/org-verify-later'
 import { orgMustVerify } from '@/lib/onboarding/org-verify-later-server'
 import { createBookingCheckout, tryBookingRefund } from './payments'
+import { resolveAppUrl } from '@/lib/compliance/notify'
 
 export type BookingActionResult =
   | { ok: true; id?: string }
@@ -210,8 +211,7 @@ export async function payForBooking(bookingId: string): Promise<{ ok: true; url:
   if (!user) return SESSION_EXPIRED as { ok: false; error: string }
   const h = await headers()
   const host = h.get('x-forwarded-host') ?? h.get('host')
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || (host ? `${h.get('x-forwarded-proto') ?? 'https'}://${host}` : '')
-  if (!appUrl) return { ok: false, error: 'Couldn’t start checkout. Please try again.' }
+  const appUrl = resolveAppUrl(host ? `${h.get('x-forwarded-proto') ?? 'https'}://${host}` : undefined)
   try {
     return await createBookingCheckout(bookingId, user.id, appUrl)
   } catch (err) {

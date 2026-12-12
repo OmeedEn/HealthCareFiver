@@ -1,24 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { createPaymentIntent } from '@/lib/stripe/connect'
+import { createPaymentIntent, isStripeConfigured } from '@/lib/stripe/connect'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { currentUser } from '@/lib/auth/roles'
 
 // Stripe minimum charge is $0.50 USD; cap to keep typos from charging a fortune.
 const MIN_AMOUNT_USD = 0.5
 const MAX_AMOUNT_USD = 100_000
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // currentUser() enforces AAL2 (MFA): API routes are outside the proxy and
+  // this route starts a charge.
+  const user = await currentUser()
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = await request.json()
-  const { contract_id, timesheet_id, amount } = body
+  if (!isStripeConfigured()) {
+    return NextResponse.json(
+      { error: 'Payments aren’t switched on yet.', code: 'stripe_not_configured' },
+      { status: 503 }
+    )
+  }
+
+  const supabase = await createClient()
+  const body: unknown = await request.json().catch(() => null)
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+  }
+  const { contract_id, timesheet_id, amount } = body as Record<string, unknown>
 
   if (typeof contract_id !== 'string' || !contract_id) {
     return NextResponse.json(
@@ -78,7 +89,12 @@ export async function POST(request: NextRequest) {
 
   // All money math in cents. Avoid drifting against the Stripe-side rounding.
   const amountInCents = Math.round(amount * 100)
-  const platformFeePct = contract.platform_fee_pct || 10
+  // platform_fee_pct is NOT NULL (numeric, may arrive as a string). `|| 10`
+  // used to turn a deliberate 0% contract into a 10% fee.
+  const platformFeePct = Number(contract.platform_fee_pct)
+  if (!Number.isFinite(platformFeePct) || platformFeePct < 0 || platformFeePct >= 100) {
+    return NextResponse.json({ error: 'Contract fee is misconfigured' }, { status: 500 })
+  }
   const platformFeeAmountCents = Math.round(
     amountInCents * (platformFeePct / 100)
   )
@@ -89,13 +105,13 @@ export async function POST(request: NextRequest) {
       amount: amountInCents,
       platformFeeAmount: platformFeeAmountCents,
       destinationAccountId: contractorProfile.stripe_connect_id,
-      contractId: contract_id,
+      contractId: contract.id,
       description: `Payment for contract: ${contract.title}`,
     })
 
     const { error: insertError } = await adminSupabase.from('payments').insert({
-      contract_id,
-      timesheet_id: timesheet_id || null,
+      contract_id: contract.id,
+      timesheet_id: typeof timesheet_id === 'string' && timesheet_id ? timesheet_id : null,
       payer_id: user.id,
       payee_id: contract.contractor_id,
       status: 'processing',

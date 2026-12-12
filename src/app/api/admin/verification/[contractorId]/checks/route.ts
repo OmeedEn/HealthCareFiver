@@ -5,6 +5,7 @@ import { audit } from '@/lib/audit/log'
 import * as medallion from '@/lib/integrations/medallion'
 import * as checkr from '@/lib/integrations/background-check'
 import * as stripeIdentity from '@/lib/integrations/stripe-identity'
+import { resolveAppUrl } from '@/lib/compliance/notify'
 
 type CheckType = 'medallion' | 'checkr' | 'stripe_identity'
 
@@ -70,7 +71,7 @@ export async function POST(
 
   try {
     if (!existingCheck?.external_id) {
-      update = await initiateCheck(checkType, contractor, email)
+      update = await initiateCheck(checkType, contractor, email, request.nextUrl.origin)
     } else {
       update = await refreshCheck(checkType, existingCheck.external_id)
     }
@@ -124,7 +125,8 @@ async function initiateCheck(
     state_license_number: string | null
     license_state: string | null
   },
-  email: string
+  email: string,
+  requestOrigin: string
 ) {
   const checkedAt = new Date().toISOString()
 
@@ -147,7 +149,9 @@ async function initiateCheck(
   }
 
   if (checkType === 'stripe_identity') {
-    const returnUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/contractor/dashboard`
+    // Must be absolute (Stripe rejects relative return URLs); the provider
+    // lands back on their dashboard.
+    const returnUrl = `${resolveAppUrl(requestOrigin).replace(/\/+$/, '')}/dashboard`
     const result = await stripeIdentity.createVerificationSession({
       contractorId: contractor.id,
       returnUrl,
