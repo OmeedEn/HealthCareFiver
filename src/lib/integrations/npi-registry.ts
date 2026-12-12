@@ -62,7 +62,7 @@ export async function lookupNPI(npiNumber: string): Promise<{
 }> {
   try {
     const response = await fetch(
-      `https://npiregistry.cms.hhs.gov/api/?number=${npiNumber}&version=2.1`
+      `https://npiregistry.cms.hhs.gov/api/?number=${encodeURIComponent(npiNumber)}&version=2.1`
     )
 
     if (!response.ok) {

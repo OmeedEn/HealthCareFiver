@@ -9,6 +9,13 @@ export async function POST(request: NextRequest) {
   const body = await request.text()
   const signature = request.headers.get('stripe-signature')
 
+  // Without these, constructEvent would be called with an undefined secret
+  // and every delivery would be misreported as a bad signature.
+  if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
+    console.error('Stripe webhook received but STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET is not set')
+    return NextResponse.json({ error: 'Stripe webhooks are not configured' }, { status: 503 })
+  }
+
   if (!signature) {
     return NextResponse.json({ error: 'Missing signature' }, { status: 400 })
   }

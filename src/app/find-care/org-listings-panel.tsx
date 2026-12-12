@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { CalendarDays, Megaphone, Search } from 'lucide-react'
 import { OrgListingCard, OrgListingCta } from '@/components/orgs/org-listing-card'
 import type { PublicOrgListingWithOrg } from '@/lib/orgs/public'
+import { eventFilter } from '@/lib/orgs/event-filter'
 
 const KINDS = [
   { value: 'all', label: 'All' },
@@ -18,6 +19,7 @@ export function OrgListingsPanel({
   initialQuery = '',
   onlyKind,
   initialKind,
+  initialEventType,
 }: {
   listings: PublicOrgListingWithOrg[]
   signedIn: boolean
@@ -26,18 +28,22 @@ export function OrgListingsPanel({
   onlyKind?: 'service' | 'event'
   /** Preselected kind filter that can still be changed (e.g. /find-care?tab=listings&kind=event). */
   initialKind?: 'service' | 'event'
+  /** Preselected `?type=` event filter (webinar, ceu_course, free, …; see eventFilter). */
+  initialEventType?: string | null
 }) {
   const [query, setQuery] = useState(initialQuery)
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>(onlyKind ?? initialKind ?? 'all')
+  const [typeFilter, setTypeFilter] = useState(() => eventFilter(initialEventType))
 
   const shown = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
     return listings.filter((l) => {
       if (kind !== 'all' && l.kind !== kind) return false
+      if (typeFilter && (l.kind !== 'event' || !typeFilter.test(l))) return false
       const hay = [l.title, l.description, l.org.name, l.org.city, l.locations].filter(Boolean).join(' ').toLowerCase()
       return terms.every((t) => hay.includes(t))
     })
-  }, [listings, query, kind])
+  }, [listings, query, kind, typeFilter])
 
   return (
     <div className="mt-6">
@@ -75,6 +81,15 @@ export function OrgListingsPanel({
         ))}
       </div>
 
+      {typeFilter && (
+        <p className="mt-4 text-sm text-[#5f5d57]">
+          Showing: <span className="font-semibold text-[#1a1a17]">{typeFilter.label}</span> events ·{' '}
+          <button type="button" onClick={() => setTypeFilter(null)} className="font-semibold text-[#2f3cf5] hover:underline">
+            Show all
+          </button>
+        </p>
+      )}
+
       <p className="mt-6 text-sm text-[#5f5d57]" role="status" aria-live="polite" aria-atomic="true">
         <span className="font-semibold text-[#1a1a17]">{shown.length}</span> listing{shown.length === 1 ? '' : 's'}
         {shown.length !== listings.length && listings.length > 0 ? ` match (of ${listings.length})` : ''}
@@ -99,7 +114,8 @@ export function OrgListingsPanel({
             type="button"
             onClick={() => {
               setQuery('')
-              setKind('all')
+              setKind(onlyKind ?? 'all')
+              setTypeFilter(null)
             }}
             className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-[#2f3cf5] px-5 text-sm font-semibold text-white transition hover:bg-[#2330c8]"
           >

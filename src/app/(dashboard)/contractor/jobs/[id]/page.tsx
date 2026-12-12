@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { NotEmployerNotice } from '@/components/jobs/not-employer-notice'
 import Link from 'next/link'
@@ -25,6 +26,8 @@ import {
   Star,
 } from 'lucide-react'
 import { JobDetailActions } from './job-detail-actions'
+
+export const metadata: Metadata = { title: 'Job details — Ocora' }
 
 interface JobDetail {
   id: string

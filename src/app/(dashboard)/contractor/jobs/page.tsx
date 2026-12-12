@@ -107,7 +107,13 @@ export default function ContractorJobsPage() {
 
         // Text search
         if (filters.search.trim()) {
-          query = query.textSearch('search_vector', filters.search.trim())
+          // websearch_to_tsquery: plain to_tsquery (the default) rejects
+          // ordinary input like "night nurse" or "icu/er" with a syntax
+          // error, which surfaced as "Failed to load jobs."
+          query = query.textSearch('search_vector', filters.search.trim(), {
+            type: 'websearch',
+            config: 'english',
+          })
         }
 
         // Apply filters

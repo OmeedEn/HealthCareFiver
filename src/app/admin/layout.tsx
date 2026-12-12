@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { isDemoMode } from '@/lib/demo/data'
 import { requireAdmin } from '@/lib/admin/guard'
 import { getQueueCounts, inboxTotal, reviewTotal } from '@/lib/admin/queue-counts'
 import { AdminSignOutButton } from './sign-out-button'
 import { AdminNav } from './admin-nav'
+
+export const metadata: Metadata = { title: 'Admin — Ocora' }
 
 export default async function AdminLayout({
   children,

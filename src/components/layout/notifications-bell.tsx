@@ -60,52 +60,57 @@ export function NotificationsBell() {
     if (isDemoMode()) return
     const supabase = createClient()
     let cancelled = false
+    let channel: ReturnType<typeof supabase.channel> | null = null
 
     async function load() {
       const {
         data: { user },
       } = await supabase.auth.getUser()
-      if (!user) return
+      if (cancelled || !user) return
       const { data } = await supabase
         .from('notifications')
         .select('id, type, title, body, is_read, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(10)
-      if (!cancelled) {
-        setNotifications((data ?? []) as unknown as Notification[])
-      }
+      if (cancelled) return
+      setNotifications((data ?? []) as unknown as Notification[])
+
+      // Realtime: keep the bell's unread count fresh while the user is on a
+      // page that doesn't include the full /notifications view. Scoped to
+      // this user (RLS also applies); inserts that raced the fetch above are
+      // de-duplicated by id.
+      const filter = `user_id=eq.${user.id}`
+      channel = supabase
+        .channel(`notifications-bell-${user.id}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'notifications', filter },
+          (payload) => {
+            const row = payload.new as Notification
+            setNotifications((prev) =>
+              prev.some((n) => n.id === row.id) ? prev : [row, ...prev].slice(0, 10),
+            )
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'notifications', filter },
+          (payload) => {
+            const row = payload.new as Notification
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === row.id ? row : n)),
+            )
+          },
+        )
+        .subscribe()
     }
 
     load()
 
-    // Realtime: keep the bell's unread count fresh while the user is on a page
-    // that doesn't include the full /notifications view.
-    const channel = supabase
-      .channel('notifications-bell')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications' },
-        (payload) => {
-          const row = payload.new as Notification
-          setNotifications((prev) => [row, ...prev].slice(0, 10))
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'notifications' },
-        (payload) => {
-          const row = payload.new as Notification
-          setNotifications((prev) =>
-            prev.map((n) => (n.id === row.id ? row : n)),
-          )
-        },
-      )
-      .subscribe()
-
     return () => {
       cancelled = true
-      supabase.removeChannel(channel)
+      if (channel) supabase.removeChannel(channel)
     }
   }, [])
 

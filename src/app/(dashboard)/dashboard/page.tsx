@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
@@ -51,6 +52,8 @@ import { buildProfessionalChecklist, type CredentialLike } from '@/lib/onboardin
 import { hasCurrentMalpractice, type CredentialRow } from '@/lib/compliance/rules'
 import { effectiveBranch, isProfessionalCategory } from '@/lib/onboarding/professional-branch'
 import { ProfileCard, type ProfileCardData } from './profile-card'
+
+export const metadata: Metadata = { title: 'Dashboard — Ocora' }
 
 type DashboardNotification = {
   id: string

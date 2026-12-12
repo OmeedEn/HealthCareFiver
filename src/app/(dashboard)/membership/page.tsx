@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
   Card,
@@ -7,6 +8,8 @@ import {
 } from '@/components/ui/card'
 import { Receipt, UserPlus } from 'lucide-react'
 import { FEE_DISCLOSURE, PAYMENTS_NOT_OPEN, PRICING_HEADLINE } from '@/lib/fees'
+
+export const metadata: Metadata = { title: 'How pricing works — Ocora' }
 
 // Professionals no longer pay a subscription. This page (kept at /membership so
 // old links work) just explains how Ocora pricing works.

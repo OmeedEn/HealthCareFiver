@@ -43,11 +43,13 @@ interface FacilityProfile {
 
 interface FacilityProfileEditFormProps {
   facility: FacilityProfile | null
+  /** Open in edit mode (the header's "Edit profile" link: ?edit=1). */
+  startEditing?: boolean
 }
 
-export function FacilityProfileEditForm({ facility }: FacilityProfileEditFormProps) {
+export function FacilityProfileEditForm({ facility, startEditing = false }: FacilityProfileEditFormProps) {
   const router = useRouter()
-  const [editing, setEditing] = useState(!facility)
+  const [editing, setEditing] = useState(!facility || startEditing)
   const [saving, setSaving] = useState(false)
 
   const [facilityName, setFacilityName] = useState(facility?.facility_name ?? '')

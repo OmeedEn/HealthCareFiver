@@ -1,5 +1,6 @@
 import type Stripe from 'stripe'
 import { getStripe } from './client'
+import { resolveAppUrl } from '@/lib/compliance/notify'
 
 /**
  * Where Stripe-hosted onboarding sends people back to. Whitelisted so the
@@ -70,13 +71,13 @@ export async function createConnectAccount(email: string, userId: string) {
 
 /**
  * Stripe-hosted onboarding link (Account Links). `appUrl` falls back to
- * NEXT_PUBLIC_APP_URL.
+ * NEXT_PUBLIC_APP_URL, then NEXT_PUBLIC_SITE_URL (Stripe needs absolute URLs).
  */
 export async function createAccountLink(
   accountId: string,
   {
     target = 'payments',
-    appUrl = process.env.NEXT_PUBLIC_APP_URL!,
+    appUrl = resolveAppUrl(),
   }: { target?: ConnectReturnTarget; appUrl?: string } = {}
 ) {
   const base = appUrl.replace(/\/+$/, '')

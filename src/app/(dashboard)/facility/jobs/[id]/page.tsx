@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { STAFFING_POSTS_ENABLED } from '@/lib/onboarding/organization'
 import { NotEmployerNotice } from '@/components/jobs/not-employer-notice'
@@ -30,6 +31,8 @@ import {
   Pencil,
   CheckCircle2,
 } from 'lucide-react'
+
+export const metadata: Metadata = { title: 'Job details — Ocora' }
 
 interface FacilityJobDetail {
   id: string

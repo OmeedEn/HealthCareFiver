@@ -716,7 +716,9 @@ export function EventsSection() {
           lede="Live webinars, in-person workshops, continuing-education courses, and certification programs — created and taught by Ocora professionals. Here's what professionals can host."
         />
 
-        {/* Filter links into the signed-in events catalogue (/events reads ?type=). */}
+        {/* Filter links into the PUBLIC events list (/find-care reads ?type=,
+            same filter as the signed-in /events page), so signed-out
+            visitors aren't bounced to /login. */}
         <nav aria-label="Event types" className="mt-10 flex flex-wrap gap-2">
           {[
             { label: 'All', q: '' },
@@ -729,7 +731,7 @@ export function EventsSection() {
           ].map((f) => (
             <Link
               key={f.label}
-              href={`/events${f.q ? `?type=${f.q}` : ''}`}
+              href={`/find-care?tab=listings&kind=event${f.q ? `&type=${f.q}` : ''}`}
               className="inline-flex h-9 items-center rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-ink-soft transition-colors hover:border-ink hover:bg-ink hover:text-paper"
             >
               {f.label}
@@ -752,7 +754,7 @@ export function EventsSection() {
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">{e.detail}</p>
               <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
                 <span className="text-ink-muted">{e.format}</span>
-                <Link href={`/events?type=${e.q}`} className={textLink}>
+                <Link href={`/find-care?tab=listings&kind=event&type=${e.q}`} className={textLink}>
                   Browse {e.type.toLowerCase()} events
                 </Link>
               </div>
@@ -761,11 +763,11 @@ export function EventsSection() {
         </div>
 
         <p className="mt-4 text-sm text-ink-muted">
-          Example formats. Filtered event lists need a Ocora account; anyone can{' '}
+          Example formats. Anyone can{' '}
           <Link href="/find-care?tab=listings&kind=event" className="underline">
             browse all upcoming events
           </Link>
-          . Registering requires an account.
+          ; registering requires an Ocora account.
         </p>
 
         <div className="mt-10">

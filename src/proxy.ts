@@ -39,6 +39,46 @@ function isPublicRoute(pathname: string): boolean {
   )
 }
 
+/**
+ * Top-level segments of every signed-in area in src/app (route groups
+ * flattened: (auth)/mfa, (auth)/reset-password, (dashboard)/*, admin,
+ * onboarding, go-live, subscribe). A signed-out visitor of one of these is
+ * sent to /login. A signed-out visitor of a path that is neither public nor
+ * listed here gets a 404 instead (see NOT_FOUND_PATH), so unknown URLs don't
+ * bounce through /login. Fail-safe: if a new protected area is added and not
+ * listed here, signed-out visitors see a 404 rather than the page; signed-in
+ * visitors are unaffected. Add new protected top-level folders here.
+ */
+const PROTECTED_PREFIXES = [
+  '/admin',
+  '/bookings',
+  '/browse',
+  '/contractor',
+  '/dashboard',
+  '/events',
+  '/facility',
+  '/go-live',
+  '/membership',
+  '/messages',
+  '/mfa',
+  '/notifications',
+  '/onboarding',
+  '/reset-password',
+  '/settings',
+  '/subscribe',
+]
+
+function isProtectedRoute(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some(
+    (route) => pathname === route || pathname.startsWith(route + '/')
+  )
+}
+
+// A path no route in src/app matches. Rewriting an unknown URL here renders
+// src/app/not-found.tsx with a 404 status without ever rendering whatever
+// the original URL would have resolved to.
+const NOT_FOUND_PATH = '/__ocora-not-found'
+
 function underPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(prefix + '/')
 }
@@ -289,6 +329,19 @@ export async function proxy(request: NextRequest) {
     return supabaseResponse
   }
 
+  // Signed out on a URL that is neither public nor a known protected area:
+  // show the 404 page instead of sending them to /login for a page that
+  // doesn't exist. Rewritten (not passed through) so even an unlisted
+  // protected page can never render for a signed-out visitor.
+  if (!user && !isProtectedRoute(pathname)) {
+    const url = request.nextUrl.clone()
+    url.pathname = NOT_FOUND_PATH
+    url.search = ''
+    const res = NextResponse.rewrite(url, { request })
+    for (const c of supabaseResponse.cookies.getAll()) res.cookies.set(c)
+    return res
+  }
+
   // Protected routes: redirect to /login if no user. Keep the query string
   // (e.g. ?source=) so the destination is intact after signing in.
   if (!user || !supabase) {
@@ -426,9 +479,14 @@ export const config = {
      * Match all request paths except:
      * - _next/static (static files)
      * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
      * - api routes
+     * - root-level files with a static extension: app metadata files
+     *   (favicon.ico, icon.svg, apple-icon.png, robots.txt, sitemap.xml,
+     *   manifest.webmanifest, opengraph images) and files in /public.
+     *   Root level only: no page lives at a single-segment path with one of
+     *   these extensions, while protected dynamic routes such as
+     *   /messages/[conversationId] must still go through the auth gate.
      */
-    '/((?!_next/static|_next/image|favicon.ico|api/).*)',
+    '/((?!_next/static|_next/image|api/|[^/]+\\.(?:ico|png|svg|jpg|jpeg|gif|webp|avif|txt|xml|webmanifest|json)$).*)',
   ],
 }

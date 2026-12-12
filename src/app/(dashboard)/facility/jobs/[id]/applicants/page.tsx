@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { PIPELINE_LABEL, type ScreeningAnswer } from '@/lib/jobs/pipeline'
 import Link from 'next/link'
@@ -9,6 +10,8 @@ import { CONTRACTOR_TYPE_LABELS } from '@/lib/utils/constants'
 import { ArrowLeft, Star, Users } from 'lucide-react'
 import { isDemoMode, DEMO_JOBS, DEMO_PROVIDERS } from '@/lib/demo/data'
 import { ApplicantActions } from './applicant-actions'
+
+export const metadata: Metadata = { title: 'Applicants — Ocora' }
 
 interface Applicant {
   id: string

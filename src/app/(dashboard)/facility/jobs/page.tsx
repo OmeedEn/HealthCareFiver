@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { STAFFING_POSTS_ENABLED } from '@/lib/onboarding/organization'
 import { redirect } from 'next/navigation'
@@ -19,6 +20,8 @@ import {
 } from 'lucide-react'
 import { isDemoMode, DEMO_JOBS, DEMO_FACILITY } from '@/lib/demo/data'
 import { FacilityJobsTabs } from './facility-jobs-tabs'
+
+export const metadata: Metadata = { title: 'Manage jobs — Ocora' }
 
 interface FacilityJob {
   id: string

@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { PROFILE_NAME_SELECT, profileName, type ProfileWithNames } from '@/lib/profile-name'
 import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Star } from 'lucide-react'
 import { isDemoMode, DEMO_REVIEWS } from '@/lib/demo/data'
+
+export const metadata: Metadata = { title: 'Reviews — Ocora' }
 
 interface ReviewRow {
   id: string

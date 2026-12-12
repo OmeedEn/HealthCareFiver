@@ -43,7 +43,16 @@ export async function GET(
   }
 
   const path = credentialStoragePath(credential.document_url)
-  if (!path) {
+  // document_url is writable by the contractor (credentials_update_own), and
+  // the signed URL below is minted with the service role. Only serve objects
+  // inside the owning contractor's own `{contractor_id}/` folder, otherwise a
+  // contractor could point their credential at another user's ID/license and
+  // read it through this route.
+  if (
+    !path ||
+    path.split('/')[0] !== credential.contractor_id ||
+    path.split('/').some((segment) => segment === '..' || segment === '.')
+  ) {
     return NextResponse.json({ error: 'No document' }, { status: 404 })
   }
 

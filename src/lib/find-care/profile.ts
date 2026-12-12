@@ -89,6 +89,12 @@ export type AvailabilitySummary = {
   willingToTravel: boolean
   travelRadiusMiles: number | null
   weekly: AvailabilityWindow[]
+  /**
+   * IANA zone the weekly hours were entered in (contractor_availability.timezone);
+   * null when not set or the column isn't migrated yet. Without it, "9 AM–5 PM"
+   * is ambiguous to a visitor in another zone.
+   */
+  timeZone: string | null
 }
 
 export type PublicProfileResult = {
@@ -136,6 +142,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function strings(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : []
+}
+
+function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
 }
 
 function num(v: unknown): number | null {
@@ -251,26 +266,34 @@ async function loadAvailability(
         .select('is_available, willing_to_travel, travel_radius_miles')
         .eq('id', contractorId)
         .maybeSingle(),
-      supabase
-        .from('contractor_availability')
-        .select('day_of_week, start_time, end_time')
-        .eq('contractor_id', contractorId)
-        .eq('is_blocked', false)
-        .not('day_of_week', 'is', null)
-        .order('day_of_week', { ascending: true })
-        .order('start_time', { ascending: true }),
+      (async () => {
+        const run = (cols: string) =>
+          supabase
+            .from('contractor_availability')
+            .select(cols)
+            .eq('contractor_id', contractorId)
+            .eq('is_blocked', false)
+            .not('day_of_week', 'is', null)
+            .order('day_of_week', { ascending: true })
+            .order('start_time', { ascending: true })
+        // timezone arrives with 20261114100200; fall back until it's applied.
+        const res = await run('day_of_week, start_time, end_time, timezone')
+        return res.error ? run('day_of_week, start_time, end_time') : res
+      })(),
     ])
   const pr = (prefsError ? null : prefs) as Record<string, unknown> | null
-  const weekly = slotsError
-    ? []
-    : ((slots ?? []) as { day_of_week: number; start_time: string | null; end_time: string | null }[])
-        .filter((s) => Number.isInteger(s.day_of_week) && s.day_of_week >= 0 && s.day_of_week <= 6)
-        .map((s) => ({ day: s.day_of_week, start: s.start_time, end: s.end_time }))
+  type SlotRow = { day_of_week: number; start_time: string | null; end_time: string | null; timezone?: string | null }
+  const slotRows = slotsError ? [] : ((slots ?? []) as unknown as SlotRow[])
+  const weekly = slotRows
+    .filter((s) => Number.isInteger(s.day_of_week) && s.day_of_week >= 0 && s.day_of_week <= 6)
+    .map((s) => ({ day: s.day_of_week, start: s.start_time, end: s.end_time }))
+  const timeZone = slotRows.map((s) => s.timezone).find((z): z is string => !!z && isValidTimeZone(z)) ?? null
   return {
     accepting: typeof pr?.is_available === 'boolean' ? pr.is_available : null,
     willingToTravel: pr?.willing_to_travel === true,
     travelRadiusMiles: num(pr?.travel_radius_miles),
     weekly,
+    timeZone,
   }
 }
 
@@ -279,6 +302,7 @@ const NO_AVAILABILITY: AvailabilitySummary = {
   willingToTravel: false,
   travelRadiusMiles: null,
   weekly: [],
+  timeZone: null,
 }
 
 async function loadOfferings(
@@ -310,8 +334,10 @@ export async function getPublicProfile(
   const details = opts.details !== false
   if (!UUID_RE.test(id)) return null
   try {
-    // HIDE_DEMO_DATA: seeded demo accounts 404.
-    if ((await getHiddenDemoIds()).has(id)) return null
+    // HIDE_DEMO_DATA: seeded demo / QA test accounts 404 for everyone but
+    // themselves (a tester signed in as one still gets the owner preview).
+    const hiddenSample = (await getHiddenDemoIds()).has(id)
+    if (hiddenSample && viewerId !== id) return null
     const supabase = await getReadClient()
 
     const [{ data: row, error }, { data: v3, error: v3Error }, { data: account }] =
@@ -355,7 +381,7 @@ export async function getPublicProfile(
         r.contractor_agreement_accepted_at != null &&
         !compliance?.hold
     }
-    const isPublic = activeContractor && canGoLive
+    const isPublic = activeContractor && canGoLive && !hiddenSample
     if (!isPublic && !isOwner) return null
 
     const insured = compliance?.insured ?? false
@@ -573,6 +599,7 @@ export function getDemoPublicProfile(id: string): PublicProfileResult | null {
           start: a.start_time,
           end: a.end_time,
         })),
+        timeZone: 'America/Los_Angeles',
       },
       offerings,
       unpublished: DEMO_LISTINGS.filter((l) => l.status !== 'published').map(

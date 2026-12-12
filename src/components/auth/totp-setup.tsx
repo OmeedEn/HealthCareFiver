@@ -530,3 +530,123 @@ function QrCode({ src }: { src: string }) {
     </div>
   )
 }
+
+/* -------------------------------------------------------------------------- */
+/* Step-up to AAL2                                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Supabase refuses to change the password or email of an account with a
+ * verified authenticator unless the session is AAL2 (`insufficient_aal`).
+ * A password-reset (recovery) session, or any session that skipped the code
+ * step, is only AAL1: this asks for a code to raise it, then calls
+ * `onVerified` so the caller can retry. Not a <form> (CodeInput is
+ * `required`), so it can sit next to the caller's own form.
+ */
+export function TotpStepUp({
+  onVerified,
+  onCancel,
+}: {
+  onVerified: () => void
+  onCancel?: () => void
+}) {
+  const [factors, setFactors] = useState<{ id: string; name: string }[] | null>(null)
+  const [factorId, setFactorId] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [verifying, setVerifying] = useState(false)
+  const submitting = useRef(false)
+
+  useEffect(() => {
+    let cancelled = false
+    createClient()
+      .auth.mfa.listFactors()
+      .then(({ data, error: listError }) => {
+        if (cancelled) return
+        const totp = (data?.totp ?? []).map((f, i) => ({
+          id: f.id,
+          name: f.friendly_name || `Authenticator ${i + 1}`,
+        }))
+        setFactors(totp)
+        setFactorId(totp[0]?.id ?? null)
+        if (listError || totp.length === 0) {
+          setError('We couldn’t find an authenticator on this account. Sign out and back in, then try again.')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function verify(value: string) {
+    if (!factorId || submitting.current || value.length !== 6) return
+    submitting.current = true
+    setVerifying(true)
+    setError(null)
+    const { error: verifyError } = await createClient().auth.mfa.challengeAndVerify({
+      factorId,
+      code: value,
+    })
+    setVerifying(false)
+    submitting.current = false
+    if (verifyError) {
+      setError(mfaErrorMessage(verifyError, 'That code didn’t match. Try the latest one in your app.'))
+      setCode('')
+      return
+    }
+    onVerified()
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border border-[#c9cdfb] bg-[#f4f5fe] p-4">
+      <div>
+        <p className="text-sm font-semibold text-[#1a1a17]">Enter your authenticator code</p>
+        <p className="mt-0.5 text-xs text-[#5f5d57]">
+          Your account uses two-step sign-in, so confirm it’s you before changing your password.
+        </p>
+      </div>
+      {factors && factors.length > 1 && (
+        <select
+          aria-label="Authenticator"
+          value={factorId ?? ''}
+          onChange={(e) => setFactorId(e.target.value)}
+          className="h-9 w-full rounded-md border border-[#e3dfd6] bg-white px-2 text-sm"
+        >
+          {factors.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      )}
+      <CodeInput
+        id="step-up-code"
+        value={code}
+        onChange={(v) => {
+          setCode(v)
+          if (error) setError(null)
+        }}
+        onComplete={verify}
+        disabled={!factorId || verifying}
+        error={error}
+        autoFocus
+      />
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="outline" onClick={onCancel} disabled={verifying}>
+            Cancel
+          </Button>
+        )}
+        <Button
+          type="button"
+          onClick={() => verify(code)}
+          disabled={!factorId || verifying || code.length !== 6}
+          className="bg-[#2f3cf5] text-white hover:bg-[#2330c8]"
+        >
+          {(verifying || factors === null) && <Loader2 className="mr-2 size-4 animate-spin" />}
+          Verify
+        </Button>
+      </div>
+    </div>
+  )
+}

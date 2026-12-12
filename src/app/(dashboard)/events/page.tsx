@@ -2,29 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { isDemoMode } from '@/lib/demo/data'
-import { getPublicOrgListings, type PublicOrgListingWithOrg } from '@/lib/orgs/public'
-import { EVENT_FORMATS, ORG_EVENT_TYPES, labelFor } from '@/lib/onboarding/organization'
+import { getPublicOrgListings } from '@/lib/orgs/public'
+import { eventFilter } from '@/lib/orgs/event-filter'
 import { OrgListingsPanel } from '@/app/find-care/org-listings-panel'
 import { DemoEvents } from './demo-events'
 
 export const metadata: Metadata = { title: 'Events & training — Ocora' }
-
-/**
- * `?type=` filters from the marketing event links: an event type
- * (ORG_EVENT_TYPES), a format (EVENT_FORMATS), or `free`. Unknown values
- * show everything.
- */
-function eventFilter(type: string | undefined): { label: string; test: (l: PublicOrgListingWithOrg) => boolean } | null {
-  if (!type) return null
-  if (type === 'free') return { label: 'Free', test: (l) => l.isFree }
-  if (ORG_EVENT_TYPES.some((t) => t.value === type)) {
-    return { label: labelFor(ORG_EVENT_TYPES, type) ?? type, test: (l) => l.eventType === type }
-  }
-  if (EVENT_FORMATS.some((f) => f.value === type)) {
-    return { label: labelFor(EVENT_FORMATS, type) ?? type, test: (l) => l.format === type }
-  }
-  return null
-}
 
 /**
  * Upcoming events and trainings from verified organizations (published

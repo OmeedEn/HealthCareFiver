@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { InquiryPanel, type LatestInquiry } from './inquiry-panel'
@@ -18,6 +19,8 @@ import {
 } from '@/lib/find-care/profile'
 import { ArrowLeft, Star, MapPin, Clock, BadgeCheck, ShieldCheck } from 'lucide-react'
 import { isDemoMode } from '@/lib/demo/data'
+
+export const metadata: Metadata = { title: 'Professional — Ocora' }
 
 const BACK_HREF = '/facility/contractors'
 

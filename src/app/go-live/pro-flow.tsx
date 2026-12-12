@@ -28,6 +28,8 @@ export interface ProGoLiveProps {
   agreementOutdated: boolean
   /** Payouts screen is shown (not onboarded, Stripe on, not skipped before unless asked for). */
   showPayouts: boolean
+  /** Stripe is configured, so payout setup can actually start. */
+  payoutsAvailable: boolean
   payoutsOnboarded: boolean
   hasConnectAccount: boolean
   /** Back from Stripe (?payouts=done) but the account isn't ready yet. */
@@ -139,6 +141,8 @@ export function ProGoLiveFlow(props: ProGoLiveProps) {
             detail={
               payoutsDone ? (
                 'Earnings from bookings are paid to your bank through Stripe.'
+              ) : !plan.payoutsAvailable ? (
+                'Coming soon. We’ll let you know when you can set up payouts.'
               ) : (
                 <>
                   {payoutsSkipped || !plan.showPayouts ? 'Not set up yet. ' : 'Stripe is finishing your setup. '}

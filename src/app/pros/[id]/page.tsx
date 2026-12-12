@@ -717,6 +717,18 @@ function formatTime(t: string | null): string {
   return m ? `${h12}:${String(m).padStart(2, '0')} ${suffix}` : `${h12} ${suffix}`
 }
 
+/** "America/Chicago (CST)" — the zone the professional entered their hours in. */
+function timeZoneLabel(tz: string): string {
+  try {
+    const abbr = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' })
+      .formatToParts(new Date())
+      .find((p) => p.type === 'timeZoneName')?.value
+    return abbr ? `${tz.replace(/_/g, ' ')} (${abbr})` : tz.replace(/_/g, ' ')
+  } catch {
+    return tz
+  }
+}
+
 function AvailabilityBlock({
   availability: a,
   isOwner,
@@ -739,6 +751,11 @@ function AvailabilityBlock({
         >
           <span className={`size-2 rounded-full ${a.accepting ? 'bg-[#2f3cf5]' : 'bg-[#706d65]'}`} />
           {a.accepting ? 'Accepting new clients' : 'Not taking new clients right now'}
+        </p>
+      )}
+      {byDay.size > 0 && (
+        <p className="text-xs text-[#706d65]">
+          {a.timeZone ? `Times shown in ${timeZoneLabel(a.timeZone)}.` : 'Time zone not set.'}
         </p>
       )}
       {byDay.size > 0 ? (

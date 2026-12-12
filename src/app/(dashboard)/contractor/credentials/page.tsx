@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +16,8 @@ import {
 } from 'lucide-react'
 import { isDemoMode, DEMO_CREDENTIALS, DEMO_REQUIRED_CREDENTIALS } from '@/lib/demo/data'
 import { OCCUPATIONAL_HEALTH_CREDENTIAL_TYPES } from '@/lib/utils/constants'
+
+export const metadata: Metadata = { title: 'My credentials — Ocora' }
 
 interface RequiredCredential {
   id: string

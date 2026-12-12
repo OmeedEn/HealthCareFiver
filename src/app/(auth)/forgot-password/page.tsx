@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { isDemoMode } from '@/lib/demo/data'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +12,25 @@ import { toast } from 'sonner'
 import { Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
 
 export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ForgotPasswordForm />
+    </Suspense>
+  )
+}
+
+// Set by /callback when a reset link couldn't be used.
+const LINK_ERROR_COPY: Record<string, string> = {
+  link_expired:
+    'That reset link has expired or was already used. Enter your email to get a new one.',
+  link_failed:
+    'That reset link didn’t work. Request a new one below and open it in this same browser.',
+}
+
+function ForgotPasswordForm() {
+  const searchParams = useSearchParams()
+  const errorParam = searchParams.get('error') ?? ''
+  const linkError = Object.hasOwn(LINK_ERROR_COPY, errorParam) ? LINK_ERROR_COPY[errorParam] : null
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -81,6 +101,15 @@ export default function ForgotPasswordPage() {
       <p className="mt-1.5 text-sm text-[#5f5d57]">
         Enter your email and we&apos;ll send you a link to reset your password
       </p>
+
+      {linkError && (
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border border-[#ecd3a3] bg-[#fbf0dc] p-4 text-sm text-[#1a1a17]"
+        >
+          {linkError}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         <div className="space-y-1.5">
