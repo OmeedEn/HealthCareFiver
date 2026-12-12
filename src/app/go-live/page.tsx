@@ -181,6 +181,7 @@ function listingPlan(
   const hasListing = finished.length > 0
   const submitted = listings.some((l) => l.status !== 'draft')
   return {
+    payoutsAvailable: isStripeConfigured() || isDemoMode(),
     showPayouts:
       !payoutsOnboarded &&
       (isStripeConfigured() || isDemoMode()) &&
@@ -228,6 +229,7 @@ async function loadOrg(
   return {
     orgName: org.facility_name ?? '',
     agreementAccepted: !!org.org_agreement_accepted_at,
+    payoutsAvailable: isStripeConfigured(),
     showPayouts:
       !payoutsOnboarded &&
       isStripeConfigured() &&
@@ -258,6 +260,7 @@ export default async function GoLivePage({ searchParams }: { searchParams: Promi
             orgName={DEMO_FACILITY.facility_name}
             agreementAccepted={false}
             showPayouts
+            payoutsAvailable
             payoutsOnboarded={false}
             hasConnectAccount={false}
             payoutsReturned={false}
@@ -276,6 +279,7 @@ export default async function GoLivePage({ searchParams }: { searchParams: Promi
           agreementCurrent={false}
           agreementOutdated={false}
           showPayouts
+          payoutsAvailable
           payoutsOnboarded={false}
           hasConnectAccount={false}
           payoutsReturned={false}

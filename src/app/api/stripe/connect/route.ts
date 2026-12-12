@@ -9,6 +9,7 @@ import {
   type ConnectReturnTarget,
 } from '@/lib/stripe/connect'
 import { currentUser } from '@/lib/auth/roles'
+import { resolveAppUrl } from '@/lib/compliance/notify'
 import {
   PAYOUTS_LOCKED_MESSAGE,
   isApprovedStatus,
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     : isConnectReturnTarget(requested) && requested !== 'org-payouts'
       ? requested
       : 'payments'
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
+  const appUrl = resolveAppUrl(request.nextUrl.origin)
 
   const supabase = await createClient()
 
